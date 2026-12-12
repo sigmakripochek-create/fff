@@ -1,0 +1,37 @@
+name: Build plugin
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack zip
+        run: |
+          ZIP=$(ls GorillaArrival*.zip | head -1)
+          echo "Распаковываю $ZIP"
+          mkdir work
+          unzip -q "$ZIP" -d work
+          echo "POM=$(find work -name pom.xml | head -1)" >> $GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build jar
+        run: mvn -B -f "$POM" clean package
+
+      - name: Collect
+        run: |
+          mkdir out
+          cp "$(dirname "$POM")"/target/GorillaArrival-*.jar out/
+          find work -maxdepth 2 \( -name "*.mcpack" -o -name "Chyupep-ResourcePack.zip" \) -exec cp {} out/ \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GorillaArrival-ready
+          path: out/*
+          
